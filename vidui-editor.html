@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VidUI Editor</title>
+<meta name="claude:search" content="VidUI Editor is a Roblox Studio style animated UI editor. Add text, images, buttons and frames, arrange layers in an Explorer, set keyframes with easing modes on a timeline and copy it as a Roblox Lua LocalScript.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&family=Montserrat:wght@700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e6e6e6;--panel:#fff;--ink:#222;--dim:#666;--line:#c4c4c4;--sel:#b9ddff;--acc:#0074bd;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#252525;--panel:#2e2e2e;--ink:#ddd;--dim:#999;--line:#444;--sel:#0b5a8f;--acc:#00a2ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#252525;--panel:#2e2e2e;--ink:#ddd;--dim:#999;--line:#444;--sel:#0b5a8f;--acc:#00a2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px 'Source Sans 3',sans-serif}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 8px}
+button{cursor:pointer}
+header{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:17px;margin-right:auto}
+.go{background:var(--acc);border-color:var(--acc);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:8px;padding:8px}
+#wrap{position:relative;aspect-ratio:16/9;overflow:hidden;background:#111}
+#stage{position:absolute;width:960px;height:540px;transform-origin:0 0}
+.el{position:absolute;cursor:move;touch-action:none;user-select:none}
+.el>*{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;white-space:pre;pointer-events:none}
+.el.sel{outline:2px solid #00a2ff}
+#scrub{width:100%}
+section{background:var(--panel);border:1px solid var(--line);margin-bottom:8px}
+h2{font-size:14px;margin:0;padding:4px 8px;border-bottom:1px solid var(--line)}
+#tree,#props{max-height:26vh;overflow:auto}#tree+*,#props{max-height:65vh}#filter{width:100%}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;min-height:30px;padding:0 8px 0 22px;border-bottom:1px solid var(--line)}
+.pr>span:first-child{overflow:hidden;text-overflow:ellipsis}.pr input:not([type=checkbox]),.pr select{border-color:transparent;background:transparent;width:100%}.pr input:focus{border-color:var(--acc)}.pr input:disabled{color:var(--dim)}
+.gh{font-weight:700;background:var(--bg);padding:5px 8px;cursor:pointer}summary.pr{padding-left:8px;cursor:pointer}summary.pr>span::before{content:'▸ '}details[open]>summary.pr>span::before{content:'▾ '}.sub{padding-left:40px}
+.col{display:flex;gap:4px}.pr .col input[type=color]{width:30px;flex:none;border-color:var(--line)}
+#tree div{padding:3px 8px;cursor:pointer}
+#tree div.sel{background:var(--sel)}
+label{display:grid;grid-template-columns:45% 55%;align-items:center;padding:2px 8px;border-bottom:1px solid var(--line)}
+label>*{width:100%;min-width:0}
+input[type=color]{height:26px;padding:1px}
+input[type=checkbox]{width:auto}
+.acts{padding:6px 8px;display:flex;gap:6px;flex-wrap:wrap}
+#out{width:100%;height:300px;font:12px ui-monospace,monospace;white-space:pre}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+#tl{margin:0 8px 8px}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px}.bar input[type=number]{width:70px}
+.row{display:grid;grid-template-columns:120px 1fr;border-top:1px solid var(--line);height:26px}
+.row>span{padding:2px 8px;overflow:hidden;white-space:nowrap;cursor:pointer}.row.sel>span{background:var(--sel)}
+.lane{position:relative;margin:0 10px}
+.key{position:absolute;top:7px;width:11px;height:11px;margin-left:-6px;background:#b58cff;transform:rotate(45deg);cursor:ew-resize;touch-action:none}
+.key.sel{background:#fff;outline:2px solid #b58cff}.key.off{opacity:.3}
+#head{position:absolute;top:0;bottom:0;width:11px;margin-left:-5px;z-index:1;cursor:ew-resize;touch-action:none;background:linear-gradient(90deg,transparent 4px,#ff5d7a 4px 6px,transparent 6px)}
+#head::before{content:'';position:absolute;top:0;left:0;width:11px;height:10px;background:#ff5d7a;border-radius:2px 2px 6px 6px}
+#scroll{overflow-x:scroll}#stage.playing .el.sel{outline:0}#track{position:relative;min-width:100%}
+.row .key{z-index:2}.row>span{position:sticky;left:0;z-index:3;background:var(--panel)}
+#ruler .lane{height:26px;cursor:ew-resize;touch-action:none}
+#ruler i{position:absolute;bottom:0;height:100%;border-left:1px solid var(--line);padding-left:3px;font-style:normal;font-size:12px;color:var(--dim);user-select:none}
+#ruler>span{cursor:default}
+.lane{border-right:2px solid #ff5d7a;background-image:linear-gradient(90deg,var(--dim) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:var(--maj,100%) 100%,var(--min,10%) 100%}
+#ruler .lane{background-size:var(--maj,100%) 8px,var(--min,10%) 5px;background-repeat:repeat-x;background-position:0 100%}
+#ruler i{border:0;bottom:8px;height:auto}
+.span{position:absolute;top:5px;height:15px;background:#2bb3a3;opacity:.55;border-radius:3px}
+#scroll::-webkit-scrollbar{height:12px}#scroll::-webkit-scrollbar-thumb{background:var(--dim);border-radius:6px}
+.sl{display:grid;grid-template-columns:70px 1fr;gap:8px;padding:0 8px 4px}
+#rows{position:relative;min-height:60px}
+#scrub{display:block;width:calc(100% - 140px);margin:0 0 0 130px}
+#menu{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,96vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid #b58cff;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#menu[hidden]{display:none}#menu button{display:block;width:100%;text-align:left;margin-bottom:2px}#menu button.on{background:#7b5ea7;color:#fff}
+#menu svg{width:100%;border:1px solid var(--line)}#menu input{width:25%}
+</style>
+</head>
+<body>
+<header>
+<b>VidUI Editor</b>
+<button data-add="TextLabel">+ TextLabel</button>
+<button data-add="TextButton">+ TextButton</button>
+<button data-add="Frame">+ Frame</button>
+<button id="up">Upload image</button>
+<input id="file" type="file" accept="image/*" hidden>
+<button id="exp" class="go">Export Lua</button>
+</header>
+<main>
+<div>
+<div id="wrap"><div id="stage"></div></div>
+<div id="exbox" hidden><p><select id="dest" aria-label="Export target"><option value="screen">ScreenGui</option><option value="surface">SurfaceGui (part named VidScreen)</option></select> Paste into a LocalScript in StarterPlayerScripts. <button id="copy">Copy code</button></p><textarea id="out" readonly aria-label="Lua code"></textarea></div>
+</div>
+<div>
+<section><h2>Explorer</h2><div id="tree"></div></section>
+<section><h2 id="ptitle">Properties</h2><input id="filter" placeholder="Filter Properties" aria-label="Filter Properties"><div id="props"></div></section>
+</div>
+</main>
+<section id="tl"><div class="bar"><button id="play" class="go" title="Space">▶ Play</button><button id="loop" aria-pressed="false">🔁 Loop</button><button id="auto" class="go" aria-pressed="true">⏺ Auto Key</button><span id="clock"></span><label style="display:flex;gap:4px;border:0">Length<input id="len" type="number" min="1" step="0.5"></label><button id="addk">◆ Add keyframe</button><button id="km">Keyframe menu</button><button id="paste">Paste</button></div><label class="sl">Stretch<input id="zr" type="range" min="1" max="20" step="0.5" value="1"></label><div id="scroll"><div id="track"><div id="ruler" class="row"><span>Seconds</span><div class="lane"></div></div><div id="rows"></div><div id="head"></div></div></div></section>
+<div id="menu" hidden></div>
+<script>
+const FONTS={SourceSans:"400 1em 'Source Sans 3'",SourceSansBold:"700 1em 'Source Sans 3'",GothamBold:"700 1em Montserrat",FredokaOne:"600 1em Fredoka"};
+const INTERP=['Constant','Linear','Bezier','Back','Bounce','Elastic'],STYLES=['Sine','Quad','Cubic','Quart','Quint','Exponential','Circular'],DIRS=['Auto','In','Out','InOut','OutIn'];
+const A={PosX:'x',PosY:'y',SizeX:'w',SizeY:'h',Rotation:'r',Fade:'f'};
+let els=[],sel=null,key=null,clip=null,T=0,raf=0,LEN=3,target=null;
+const $=i=>document.getElementById(i);
+const isText=e=>e.cls.startsWith('Text');
+const newKey=(t,v)=>({t,v:{xs:0,ys:0,ws:0,hs:0,...v},i:'Sine',d:'Auto',b:[.42,0,.58,1],off:false});
+function make(cls){
+const n=els.filter(e=>e.cls==cls).length,big=isText({cls});
+const e={cls,Name:cls+(n?n+1:''),Visible:true,AnchorX:0,AnchorY:0,BackgroundColor3:'#ffffff',BackgroundTransparency:0,CornerRadius:0,keys:[newKey(0,{x:380,y:220,w:big?200:100,h:big?50:100,r:0,f:0})]};
+if(big)Object.assign(e,{Text:cls=='TextLabel'?'Label':'Button',TextColor3:'#000000',TextSize:14,TextTransparency:0,Font:'SourceSans'});
+if(cls=='ImageLabel')Object.assign(e,{ImageId:'',ImageTransparency:0,src:''});
+return e}
+function upgrade(o){if(o.keys)return o;const e={...make(o.cls),...o};e.keys=[newKey(0,{x:o.PosX,y:o.PosY,w:o.SizeX,h:o.SizeY,r:o.Rotation,f:0})];['PosX','PosY','SizeX','SizeY','Rotation','Animation','Delay','Duration'].forEach(k=>delete e[k]);return e}
+try{const d=JSON.parse(localStorage.getItem('vidui-kf'));if(d){els=d.els;LEN=d.LEN}else els=(JSON.parse(localStorage.getItem('vidui-rbx'))||[]).map(upgrade)}catch(e){els=[]}
+if(!els.length){const e=upgrade({cls:'TextLabel',PosX:330,PosY:400,SizeX:300,SizeY:70,Rotation:0});Object.assign(e,{Text:'Episode 1',TextSize:40,CornerRadius:12});e.keys.push(newKey(1,{...e.keys[0].v,y:230}));els=[e]}
+els.forEach(e=>e.keys.forEach(k=>k.v={xs:0,ys:0,ws:0,hs:0,...k.v}));
+const save=()=>{try{localStorage.setItem('vidui-kf',JSON.stringify({els,LEN}))}catch(e){$('clock').textContent='Too large to autosave'}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+function bounce(p){const n=7.5625;if(p<1/2.75)return n*p*p;if(p<2/2.75){p-=1.5/2.75;return n*p*p+.75}if(p<2.5/2.75){p-=2.25/2.75;return n*p*p+.9375}p-=2.625/2.75;return n*p*p+.984375}
+function inn(s,p){if(p<=0)return 0;if(p>=1)return 1;switch(s){case'Sine':return 1-Math.cos(p*Math.PI/2);case'Quad':return p*p;case'Cubic':return p**3;case'Quart':return p**4;case'Quint':return p**5;case'Exponential':return 2**(10*p-10);case'Circular':return 1-Math.sqrt(1-p*p);case'Back':return p*p*(2.70158*p-1.70158);case'Bounce':return 1-bounce(1-p);case'Elastic':return -(2**(10*p-10))*Math.sin((10*p-10.75)*2*Math.PI/3)}return p}
+function ease(k,p){
+if(k.i=='Constant')return p<1?0:1;if(k.i=='Linear')return p;
+if(k.i=='Bezier'){const c=(a,b,t)=>3*(1-t)**2*t*a+3*(1-t)*t*t*b+t**3;let lo=0,hi=1;for(let n=0;n<30;n++){const m=(lo+hi)/2;if(c(k.b[0],k.b[2],m)<p)lo=m;else hi=m}return c(k.b[1],k.b[3],lo)}
+let d=k.d;if(d=='Auto')d=['Back','Bounce','Elastic'].includes(k.i)?'Out':'InOut';
+const f=x=>inn(k.i,x),o=x=>1-f(1-x);
+if(d=='In')return f(p);if(d=='Out')return o(p);
+if(d=='InOut')return p<.5?f(2*p)/2:.5+o(2*p-1)/2;
+return p<.5?o(2*p)/2:.5+f(2*p-1)/2}
+function pose(e,t){
+const ks=e.keys.filter(k=>!k.off);if(!ks.length)return e.keys[0].v;
+let n=ks.findIndex(k=>k.t>t);if(n==0)return ks[0].v;if(n<0)return ks[ks.length-1].v;
+const a=ks[n-1],b=ks[n],q=ease(a,(t-a.t)/(b.t-a.t)),v={};
+for(const p in a.v)v[p]=a.v[p]+(b.v[p]-a.v[p])*q;return v}
+function keyAt(e,t){let k=e.keys.find(k=>Math.abs(k.t-t)<.005);if(!k){const prev=[...e.keys].reverse().find(k=>k.t<t)||e.keys[0];k={...structuredClone(prev),t:+t.toFixed(3),v:{...pose(e,t)},off:false};e.keys.push(k);e.keys.sort((a,b)=>a.t-b.t)}return k}
+function render(){
+const st=$('stage');st.innerHTML='';
+els.forEach(e=>{if(!e.Visible)return;
+const q=pose(e,T),v={...q,x:q.x+q.xs*960,y:q.y+q.ys*540,w:q.w+q.ws*960,h:q.h+q.hs*540},a=1-v.f,d=document.createElement('div');
+d.className='el'+(e===sel?' sel':'');
+d.style.cssText=`left:${v.x-e.AnchorX*v.w}px;top:${v.y-e.AnchorY*v.h}px;width:${v.w}px;height:${v.h}px;border-radius:${e.CornerRadius}px;background:rgba(${rgb(e.BackgroundColor3)},${(1-e.BackgroundTransparency)*a});transform:rotate(${v.r}deg)`;
+if(isText(e))d.innerHTML=`<span style="font:${FONTS[e.Font]};font-size:${e.TextSize}px;color:${e.TextColor3};opacity:${(1-e.TextTransparency)*a}">${esc(e.Text)}</span>`;
+if(e.src)d.innerHTML=`<img src="${e.src}" alt="" style="opacity:${(1-e.ImageTransparency)*a};border-radius:${e.CornerRadius}px">`;
+d.onpointerdown=ev=>{ev.preventDefault();stop();sel=e;const k=$('wrap').clientWidth/960,sx=ev.clientX,sy=ev.clientY,o={...pose(e,T)};let kf=null;
+onpointermove=m=>{change(e,'x',Math.round(o.x+(m.clientX-sx)/k));change(e,'y',Math.round(o.y+(m.clientY-sy)/k));render()};
+onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;all()};
+all()};
+st.append(d)});
+$('clock').textContent=`${T.toFixed(3)}s (${Math.round(T*1000)} ms)`;
+$('head').style.left=`calc(130px + (100% - 140px) * ${T/LEN})`}
+function tree(){
+$('tree').innerHTML='<div>▾ ScreenGui</div><div style="padding-left:20px">▾ Video</div>'+els.map((e,i)=>`<div data-i="${i}" tabindex="0" class="${e===sel?'sel':''}" style="padding-left:36px">${{TextLabel:'🔤',TextButton:'🔘',Frame:'⬜',ImageLabel:'🖼️'}[e.cls]} ${esc(e.Name)}</div>`).join('')}
+function timeline(){
+const r=$('rows');r.innerHTML='';ruler();
+els.forEach(e=>{const row=document.createElement('div');row.className='row'+(e===sel?' sel':'');row.innerHTML=`<span>${esc(e.Name)}</span><div class="lane"></div>`;
+row.firstChild.onclick=()=>{sel=e;key=null;all()};
+const first=e.keys[0].t,bar=document.createElement('div');bar.className='span';bar.style.cssText=`left:${first/LEN*100}%;width:${(e.keys[e.keys.length-1].t-first)/LEN*100}%`;row.lastChild.append(bar);
+e.keys.forEach(k=>{const d=document.createElement('div');d.className='key'+(k===key?' sel':'')+(k.off?' off':'');d.style.left=k.t/LEN*100+'%';d.title=k.t+'s';
+d.onpointerdown=ev=>{ev.preventDefault();stop();sel=e;key=k;T=k.t;const w=row.lastChild.clientWidth,sx=ev.clientX,t=k.t;
+onpointermove=m=>{if(Math.abs(m.clientX-sx)<3)return;k.t=T=+Math.max(0,Math.min(LEN,t+(m.clientX-sx)/w*LEN)).toFixed(3);d.style.left=k.t/LEN*100+'%';render()};
+onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;e.keys.sort((a,b)=>a.t-b.t);all()}};
+d.oncontextmenu=ev=>{ev.preventDefault();sel=e;key=k;menu()};
+row.lastChild.append(d)});
+r.append(row)})}
+const shut=new Set(['Position','Size','AnchorPoint']);
+const TIP={ClassName:'The type of this object.',Parent:'The object that contains this one.',Name:'The name shown in Explorer.',Visible:'Whether the object is drawn.',ZIndex:'Draw order. Use Move up and Move down.',AnchorPoint:'The point of the object that Position places. 0, 0 is top left; 0.5, 0.5 is the center.',Position:'{X Scale, X Offset},{Y Scale, Y Offset}',Size:'{Width Scale, Width Offset},{Height Scale, Height Offset}',Rotation:'Degrees, clockwise.',BackgroundColor3:'Background color.',BackgroundTransparency:'0 is solid, 1 is invisible.',CornerRadius:'Rounded corners (adds a UICorner).',Fade:'Editor only: fades the whole object. 1 is invisible.',ImageId:'Your uploaded Roblox image ID.'};
+const n3=x=>+(+x).toFixed(3);
+function props_(){
+const P=$('props');$('ptitle').textContent=sel?`Properties - ${sel.cls} "${sel.Name}"`:'Properties';
+if(!sel){P.innerHTML='<div class="acts">Select a layer.</div>';return}
+const v=pose(sel,T),F=$('filter').value.toLowerCase();
+const row=(n,f,tip=n)=>n.toLowerCase().includes(F)?`<label class="pr" title="${esc(TIP[tip]||n)}"><span>${n}</span>${f}</label>`:'';
+const inp=(k,val,type='text',x='')=>`<input data-k="${k}" type="${type}" value="${esc(val)}" ${x}>`;
+const plain=k=>row(k,typeof sel[k]=='boolean'?`<input data-k="${k}" type="checkbox" ${sel[k]?'checked':''}>`:inp(k,sel[k],typeof sel[k]=='number'?'number':'text','step="any"'));
+const ro=(n,val)=>row(n,`<input value="${esc(val)}" disabled>`);
+const col=k=>row(k,`<span class="col">${inp(k,sel[k],'color')}${inp(k+':rgb',`[${rgb(sel[k]).join(', ')}]`)}</span>`);
+const fold=(n,text,parts)=>n.toLowerCase().includes(F)?`<details data-g="${n}" ${shut.has(n)?'':'open'}><summary class="pr" title="${esc(TIP[n])}"><span>${n}</span>${inp(n,text)}</summary>${parts.map(([l,k,val])=>`<label class="pr sub"><span>${l}</span>${inp(k,n3(val),'number','step="any"')}</label>`).join('')}</details>`:'';
+const udim=(n,a,b,c,d)=>fold(n,`{${n3(v[a])}, ${n3(v[b])}},{${n3(v[c])}, ${n3(v[d])}}`,[['X Scale','v.'+a,v[a]],['X Offset','v.'+b,v[b]],['Y Scale','v.'+c,v[c]],['Y Offset','v.'+d,v[d]]]);
+const grp=(n,h)=>h?`<details data-g="${n}" ${shut.has(n)?'':'open'}><summary class="gh">${n}</summary>${h}</details>`:'';
+let h=grp('Data',ro('ClassName',sel.cls)+plain('Name')+ro('Parent','Video')+udim('Position','xs','x','ys','y')+udim('Size','ws','w','hs','h')+fold('AnchorPoint',`${sel.AnchorX}, ${sel.AnchorY}`,[['X','AnchorX',sel.AnchorX],['Y','AnchorY',sel.AnchorY]])+row('Rotation',inp('v.r',n3(v.r),'number','step="any"'))+plain('Visible')+ro('ZIndex',els.indexOf(sel)+1));
+h+=grp('Appearance',col('BackgroundColor3')+plain('BackgroundTransparency'));
+if(isText(sel))h+=grp('Text',plain('Text')+col('TextColor3')+plain('TextSize')+plain('TextTransparency')+row('Font',`<select data-k="Font">${Object.keys(FONTS).map(f=>`<option ${f==sel.Font?'selected':''}>${f}</option>`).join('')}</select>`));
+if(sel.cls=='ImageLabel')h+=grp('Image',plain('ImageId')+plain('ImageTransparency'));
+h+=grp('UICorner',plain('CornerRadius'))+grp('Animation',row('Fade',inp('v.f',n3(v.f),'number','step="0.1"')));
+P.innerHTML=h+'<div class="acts"><button data-act="up">Move up</button><button data-act="down">Move down</button><button data-act="dup">Duplicate</button><button data-act="del">Delete layer</button>'+(sel.cls=='ImageLabel'?'<button data-act="img">Change image</button>':'')+'</div>';
+P.querySelectorAll('details').forEach(d=>d.ontoggle=()=>shut[d.open?'delete':'add'](d.dataset.g))}
+function menu(){
+const m=$('menu');if(!key){m.hidden=true;return}m.hidden=false;
+const col=(h,p,list)=>`<div><b>${h}</b>${list.map(n=>`<button data-p="${p}" data-v="${n}" class="${key[p]==n?'on':''}">${n}</button>`).join('')}</div>`;
+let pts='';for(let n=0;n<=60;n++)pts+=`${n*2},${110-ease(key,n/60)*80} `;
+m.innerHTML=col('Interpolation','i',[...INTERP])+col('Easing (by strength)','i',STYLES)+col('Direction','d',DIRS)+`<div><b>Parameters</b><div>${key.i=='Bezier'?key.b.map((n,i)=>`<input type="number" step="0.05" ${i%2?'':'min="0" max="1"'} data-b="${i}" value="${n}" aria-label="Bezier ${['x1','y1','x2','y2'][i]}">`).join(''):'No parameters for this interpolation.'}</div><b>Graph</b><svg viewBox="0 0 120 140"><polyline points="${pts}" fill="none" stroke="#b58cff" stroke-width="2"/></svg><button data-c="copy">Copy</button><button data-c="off">${key.off?'Enable':'Disable'} keyframe</button><button data-c="del">Delete keyframe</button><button data-c="ok" class="on">Confirm</button></div>`}
+function lua(){const c=screenLua();if($('dest').value!='surface')return c;
+return c.replace('Instance.new("ScreenGui")','Instance.new("SurfaceGui")').replace('gui.IgnoreGuiInset = true','gui.Adornee = workspace:WaitForChild("VidScreen")\ngui.Face = Enum.NormalId.Front\ngui.CanvasSize = Vector2.new(960, 540)\ngui.LightInfluence = 0').replace(/local fit = [\s\S]*?fit\.Parent = video\n/,'')}
+function screenLua(){
+const S=JSON.stringify,C=h=>`Color3.fromRGB(${rgb(h)})`;
+let c=`local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local LENGTH = ${lastKey()||LEN}
+local LOOP = ${loop}
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "VidUI"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local video = Instance.new("Frame")
+video.Name = "Video"
+video.AnchorPoint = Vector2.new(0.5, 0.5)
+video.Position = UDim2.fromScale(0.5, 0.5)
+video.Size = UDim2.fromOffset(960, 540)
+video.BackgroundColor3 = Color3.fromRGB(17, 17, 17)
+video.BorderSizePixel = 0
+video.ClipsDescendants = true
+video.Parent = gui
+
+local fit = Instance.new("UIScale")
+local view = workspace.CurrentCamera.ViewportSize
+fit.Scale = math.min(view.X / 960, view.Y / 540)
+fit.Parent = video
+
+local layers = {}
+`;
+els.forEach((e,i)=>{
+const L=[`local obj = Instance.new("${e.cls}")`,`obj.Name = ${S(e.Name)}`,`obj.Visible = ${e.Visible}`,`obj.AnchorPoint = Vector2.new(${e.AnchorX}, ${e.AnchorY})`,`obj.BackgroundColor3 = ${C(e.BackgroundColor3)}`,`obj.BorderSizePixel = 0`,`obj.ZIndex = ${i+1}`];
+let extra='';
+if(isText(e)){L.push(`obj.Text = ${S(e.Text)}`,`obj.TextColor3 = ${C(e.TextColor3)}`,`obj.TextSize = ${e.TextSize}`,`obj.Font = Enum.Font.${e.Font}`);extra=`, TextTransparency = ${e.TextTransparency}`}
+if(e.cls=='ImageLabel'){const id=(e.ImageId.match(/\d+/)||[''])[0];L.push(`obj.Image = ${S(id?'rbxassetid://'+id:'')}${id?'':' -- add your ImageId'}`);extra=`, ImageTransparency = ${e.ImageTransparency}`}
+if(e.CornerRadius)L.push(`local corner = Instance.new("UICorner")`,`corner.CornerRadius = UDim.new(0, ${e.CornerRadius})`,`corner.Parent = obj`);
+const ks=e.keys.filter(k=>!k.off);
+const keys=(ks.length?ks:[e.keys[0]]).map(k=>`\t\t{t = ${k.t}, v = {${Object.entries(k.v).map(([n,x])=>`${n} = ${x}`)}}, i = "${k.i}", d = "${k.d}", b = {${k.b}}},`).join('\n\t');
+L.push('obj.Parent = video',`table.insert(layers, {obj = obj, base = {BackgroundTransparency = ${e.BackgroundTransparency}${extra}}, keys = {\n\t${keys}\n\t}})`);
+c+=`\ndo\n\t${L.join('\n\t')}\nend\n`});
+return c+`
+local function bounce(p)
+\tlocal n = 7.5625
+\tif p < 1 / 2.75 then return n * p * p end
+\tif p < 2 / 2.75 then p -= 1.5 / 2.75 return n * p * p + 0.75 end
+\tif p < 2.5 / 2.75 then p -= 2.25 / 2.75 return n * p * p + 0.9375 end
+\tp -= 2.625 / 2.75
+\treturn n * p * p + 0.984375
+end
+
+local styles = {
+\tSine = function(p) return 1 - math.cos(p * math.pi / 2) end,
+\tQuad = function(p) return p ^ 2 end,
+\tCubic = function(p) return p ^ 3 end,
+\tQuart = function(p) return p ^ 4 end,
+\tQuint = function(p) return p ^ 5 end,
+\tExponential = function(p) return 2 ^ (10 * p - 10) end,
+\tCircular = function(p) return 1 - math.sqrt(1 - p * p) end,
+\tBack = function(p) return p * p * (2.70158 * p - 1.70158) end,
+\tBounce = function(p) return 1 - bounce(1 - p) end,
+\tElastic = function(p) return -(2 ^ (10 * p - 10)) * math.sin((10 * p - 10.75) * 2 * math.pi / 3) end,
+}
+
+local function curve(a, b, t)
+\treturn 3 * (1 - t) ^ 2 * t * a + 3 * (1 - t) * t * t * b + t ^ 3
+end
+
+local function ease(k, p)
+\tif k.i == "Constant" then return if p < 1 then 0 else 1 end
+\tif k.i == "Linear" then return p end
+\tif k.i == "Bezier" then
+\t\tlocal lo, hi = 0, 1
+\t\tfor _ = 1, 30 do
+\t\t\tlocal m = (lo + hi) / 2
+\t\t\tif curve(k.b[1], k.b[3], m) < p then lo = m else hi = m end
+\t\tend
+\t\treturn curve(k.b[2], k.b[4], lo)
+\tend
+\tlocal d = k.d
+\tif d == "Auto" then
+\t\td = if k.i == "Back" or k.i == "Bounce" or k.i == "Elastic" then "Out" else "InOut"
+\tend
+\tlocal function f(x)
+\t\tif x <= 0 then return 0 end
+\t\tif x >= 1 then return 1 end
+\t\treturn styles[k.i](x)
+\tend
+\tlocal function o(x) return 1 - f(1 - x) end
+\tif d == "In" then return f(p) end
+\tif d == "Out" then return o(p) end
+\tif d == "InOut" then return if p < 0.5 then f(2 * p) / 2 else 0.5 + o(2 * p - 1) / 2 end
+\treturn if p < 0.5 then o(2 * p) / 2 else 0.5 + f(2 * p - 1) / 2
+end
+
+local function pose(keys, t)
+\tif t < keys[1].t then return keys[1].v end
+\tfor n = 2, #keys do
+\t\tlocal a, b = keys[n - 1], keys[n]
+\t\tif t < b.t then
+\t\t\tlocal q = ease(a, (t - a.t) / (b.t - a.t))
+\t\t\tlocal v = {}
+\t\t\tfor name, value in a.v do
+\t\t\t\tv[name] = value + (b.v[name] - value) * q
+\t\t\tend
+\t\t\treturn v
+\t\tend
+\tend
+\treturn keys[#keys].v
+end
+
+local function update(t)
+\tfor _, layer in layers do
+\t\tlocal v = pose(layer.keys, t)
+\t\tlayer.obj.Position = UDim2.new(v.xs, v.x, v.ys, v.y)
+\t\tlayer.obj.Size = UDim2.new(v.ws, v.w, v.hs, v.h)
+\t\tlayer.obj.Rotation = v.r
+\t\tfor property, value in layer.base do
+\t\t\tlayer.obj[property] = 1 - (1 - value) * (1 - v.f)
+\t\tend
+\tend
+end
+
+update(0)
+gui.Parent = playerGui
+
+local start = os.clock()
+local connection
+connection = RunService.RenderStepped:Connect(function()
+\tlocal elapsed = os.clock() - start
+\tlocal t = if LOOP then elapsed % LENGTH else math.min(elapsed, LENGTH)
+\tupdate(t)
+\tif not LOOP and t >= LENGTH then
+\t\tconnection:Disconnect()
+\tend
+end)
+`}
+function all(){render();tree();timeline();props_();$('len').value=LEN;if(!$('exbox').hidden)$('out').value=lua();save()}
+function stop(){cancelAnimationFrame(raf);raf=0;$('stage').classList.remove('playing');$('play').textContent='▶ Play'}
+function change(e,p,val){const k=auto?keyAt(e,T):e.keys.find(k=>Math.abs(k.t-T)<.005);if(k){k.v[p]=val;key=k}else{const d=val-pose(e,T)[p];e.keys.forEach(k=>{k.v[p]+=d;if(p=='f')k.v.f=Math.max(0,Math.min(1,k.v.f))})}}
+let auto=true,loop=false;
+const lastKey=()=>Math.max(0,...els.flatMap(e=>e.keys.filter(k=>!k.off).map(k=>k.t)));
+$('play').onclick=()=>{if(raf){stop();timeline();props_();return}const end=lastKey();if(!end)return;key=null;$('menu').hidden=true;$('stage').classList.add('playing');$('play').textContent='⏸ Pause';
+let t0=performance.now()-(T<end?T:0)*1000;const step=n=>{let t=Math.max(0,(n-t0)/1000);if(t>=end){if(loop){t0=n;t=0}else{T=end;render();stop();timeline();props_();return}}T=t;render();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+const flip=(id,on)=>{$(id).classList.toggle('go',on);$(id).setAttribute('aria-pressed',on);if(!$('exbox').hidden)$('out').value=lua()};
+$('loop').onclick=()=>flip('loop',loop=!loop);
+$('auto').onclick=()=>flip('auto',auto=!auto);
+const typing=t=>t.matches('input:not([type=range]):not([type=checkbox]),textarea,select');
+document.addEventListener('keydown',ev=>{if(ev.code!='Space'||typing(ev.target))return;ev.preventDefault();if(!ev.repeat)$('play').click()});
+document.addEventListener('keyup',ev=>{if(ev.code=='Space'&&!typing(ev.target))ev.preventDefault()});
+let held=null;
+document.addEventListener('keydown',ev=>{const c=ev.key.toLowerCase();if(!(ev.ctrlKey||ev.metaKey)||!['c','x','v','d'].includes(c)||typing(ev.target))return;ev.preventDefault();if(ev.repeat)return;
+if(c=='v'){if(held)add(structuredClone(held));return}
+if(!sel)return;
+if(c=='d'){add(structuredClone(sel));return}
+held=structuredClone(sel);if(c=='x'){stop();els.splice(els.indexOf(sel),1);sel=key=null;$('menu').hidden=true;all()}});
+let zoom=1;
+function ruler(){const tr=$('track'),lane=$('ruler').lastElementChild;tr.style.width=zoom*100+'%';
+const pps=Math.max(1,lane.clientWidth)/LEN,maj=[.05,.1,.25,.5,1,2,5,10].find(s=>s*pps>=55)||10;
+tr.style.setProperty('--maj',maj/LEN*100+'%');tr.style.setProperty('--min',maj/5/LEN*100+'%');
+let h='';for(let n=0;n*maj<=LEN+.001;n++){const t=n*maj;h+=`<i style="left:${t/LEN*100}%;${t>LEN-maj/2?'transform:translateX(-100%)':''}">${+t.toFixed(2)}s</i>`}lane.innerHTML=h}
+function seek(ev){ev.preventDefault();stop();key=null;const move=m=>{const b=$('ruler').lastElementChild.getBoundingClientRect();T=+Math.max(0,Math.min(LEN,(m.clientX-b.left)/b.width*LEN)).toFixed(3);render()};move(ev);onpointermove=move;onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;timeline();props_()}}
+$('head').onpointerdown=$('ruler').lastElementChild.onpointerdown=seek;
+$('tl').addEventListener('wheel',ev=>{if(!ev.shiftKey)return;ev.preventDefault();const d=ev.deltaY||ev.deltaX;if(!d)return;
+const lane=$('ruler').lastElementChild,b=lane.getBoundingClientRect(),f=(ev.clientX-b.left)/b.width;
+zoom=Math.max(1,Math.min(20,d<0?zoom*1.25:zoom/1.25));$('zr').value=zoom;ruler();render();
+const n=lane.getBoundingClientRect();$('scroll').scrollLeft+=n.left+f*n.width-ev.clientX},{passive:false});$('zr').oninput=()=>{zoom=+$('zr').value;ruler();render();const s=$('scroll');s.scrollLeft=$('head').offsetLeft-s.clientWidth/2};
+
+$('len').onchange=()=>{LEN=Math.max(1,+$('len').value||3,...els.flatMap(e=>e.keys.map(k=>k.t)));T=Math.min(T,LEN);all()};
+$('addk').onclick=()=>{if(sel){stop();key=keyAt(sel,T);all()}};
+$('km').onclick=()=>{if(key)menu();else $('clock').textContent='Tap a keyframe first'};
+$('paste').onclick=()=>{if(sel&&clip){const k=keyAt(sel,T);Object.assign(k,structuredClone(clip),{t:k.t});key=k;all()}};
+$('menu').onclick=ev=>{const d=ev.target.dataset;
+if(d.p){key[d.p]=d.v}
+else if(d.c=='copy')clip=structuredClone(key);
+else if(d.c=='off')key.off=!key.off;
+else if(d.c=='del'&&sel.keys.length>1){sel.keys.splice(sel.keys.indexOf(key),1);key=null}
+else if(d.c!='ok')return;
+if(d.c=='ok'||!key){$('menu').hidden=true}else menu();all()};
+$('menu').onchange=ev=>{const i=ev.target.dataset.b;if(i!=null){key.b[i]=i%2?+ev.target.value:Math.max(0,Math.min(1,+ev.target.value));menu();all()}};
+function add(e){stop();els.push(e);sel=e;key=null;all()}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(make(b.dataset.add)));
+$('up').onclick=()=>{target=null;$('file').click()};
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(target){target.src=r.result;all()}else add(Object.assign(make('ImageLabel'),{src:r.result,BackgroundTransparency:1}));$('file').value=''};r.readAsDataURL(f)};
+$('tree').onclick=$('tree').onkeydown=ev=>{if(ev.key&&ev.key!='Enter')return;const i=ev.target.dataset.i;if(i!=null){sel=els[i];key=null;all()}};
+$('filter').oninput=()=>props_();
+$('props').onchange=ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;stop();
+const nums=(t.value.match(/-?\d*\.?\d+/g)||[]).map(Number),num=nums[0]||0;
+const pos=(p,x)=>{if(p=='f')x=Math.max(0,Math.min(1,x));change(sel,p,x)};
+if(k=='Position'||k=='Size'){const u=n=>Math.abs(n)<=1?[n,0]:[0,n],n=nums.length,all4=n==4?nums:n==1||n==2?[...u(nums[0]),...u(nums[n-1])]:null;if(all4)(k=='Size'?['ws','w','hs','h']:['xs','x','ys','y']).forEach((p,i)=>pos(p,all4[i]))}
+else if(k=='AnchorPoint'){if(nums.length==1||nums.length==2)[sel.AnchorX,sel.AnchorY]=[nums[0],nums[nums.length-1]]}
+else if(k.startsWith('v.'))pos(k.slice(2),num);
+else if(k.endsWith(':rgb')){if(nums.length==1||nums.length==3)sel[k.slice(0,-4)]='#'+(nums.length==1?[num,num,num]:nums).map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join('')}
+else if(t.type=='number'){let x=num;if(k.endsWith('Transparency'))x=Math.max(0,Math.min(1,x));if(k=='TextSize')x=Math.max(1,x);sel[k]=x}
+else sel[k]=t.type=='checkbox'?t.checked:t.value;
+all()};
+$('props').onclick=ev=>{if(ev.target.tagName=='INPUT'&&ev.target.closest('summary'))ev.preventDefault();const a=ev.target.dataset.act;if(!a)return;const i=els.indexOf(sel);
+if(a=='img'){target=sel;$('file').click();return}
+if(a=='dup'){const c=structuredClone(sel);c.Name+=' copy';c.keys.forEach(k=>{k.v.x+=20;k.v.y+=20});add(c);return}
+if(a=='del'){els.splice(i,1);sel=key=null}
+else{const j=i+(a=='up'?-1:1);if(els[j])[els[i],els[j]]=[els[j],els[i]]}
+all()};
+$('dest').onchange=()=>$('out').value=lua();
+$('exp').onclick=()=>{const x=$('exbox');x.hidden=!x.hidden;if(!x.hidden){$('out').value=lua();x.scrollIntoView({behavior:'smooth'})}};
+$('copy').onclick=()=>{const o=$('out'),b=$('copy');o.select();const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy code',1500)};const old=()=>{if(document.execCommand('copy'))done()};navigator.clipboard?navigator.clipboard.writeText(o.value).then(done,old):old()};
+new ResizeObserver(()=>$('stage').style.transform=`scale(${$('wrap').clientWidth/960})`).observe($('wrap'));
+all();
+</script>
+</body>
+</html>
