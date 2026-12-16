@@ -4,25 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VidUI Editor</title>
-<meta name="claude:search" content="VidUI Editor is a Roblox Studio style animated UI editor. Add text, images, buttons and frames, arrange layers in an Explorer, set keyframes with easing modes on a timeline and copy it as a Roblox Lua LocalScript.">
+<meta name="claude:search" content="VidUI Editor is a Roblox Studio style animated UI editor. Pick ObjectUIs from a tab ribbon to add frames, images, text and buttons, arrange layers in an Explorer, set keyframes with easing modes on a timeline and copy it as a Roblox Lua LocalScript.">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&family=Montserrat:wght@700&family=Fredoka:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#e6e6e6;--panel:#fff;--ink:#222;--dim:#666;--line:#c4c4c4;--sel:#b9ddff;--acc:#0074bd;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#252525;--panel:#2e2e2e;--ink:#ddd;--dim:#999;--line:#444;--sel:#0b5a8f;--acc:#00a2ff}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#252525;--panel:#2e2e2e;--ink:#ddd;--dim:#999;--line:#444;--sel:#0b5a8f;--acc:#00a2ff}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px 'Source Sans 3',sans-serif}
 button,input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 8px}
 button{cursor:pointer}
-header{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
-header b{font-size:17px;margin-right:auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;padding:8px 8px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:17px;margin-right:12px;align-self:center}
+header #exp{margin-left:auto;align-self:center;margin-bottom:4px}
 .go{background:var(--acc);border-color:var(--acc);color:#fff}
+#tabs{display:flex;gap:2px}
+#tabs button{border-radius:6px 6px 0 0;border-bottom:0;padding:5px 14px;background:var(--bg)}
+#tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#ribbon{background:var(--panel);border-bottom:1px solid var(--line);min-height:56px;padding:6px 8px}
+#ribbon>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ribbon [data-add],#ribbon #up,#ribbon #corner{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:4px 8px}
+#ribbon .ic{font-size:20px;line-height:1}
+#ribbon .empty{color:var(--dim);padding:8px 4px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:8px;padding:8px}
 #wrap{position:relative;aspect-ratio:16/9;overflow:hidden;background:#111}
 #stage{position:absolute;width:960px;height:540px;transform-origin:0 0}
 .el{position:absolute;cursor:move;touch-action:none;user-select:none}
 .el>*{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;white-space:pre;pointer-events:none}
 .el.sel{outline:2px solid #00a2ff}
+.guide{position:absolute;background:#ff3df0;pointer-events:none;z-index:9}
 #scrub{width:100%}
 section{background:var(--panel);border:1px solid var(--line);margin-bottom:8px}
 h2{font-size:14px;margin:0;padding:4px 8px;border-bottom:1px solid var(--line)}
@@ -45,8 +56,11 @@ input[type=checkbox]{width:auto}
 .row{display:grid;grid-template-columns:120px 1fr;border-top:1px solid var(--line);height:26px}
 .row>span{padding:2px 8px;overflow:hidden;white-space:nowrap;cursor:pointer}.row.sel>span{background:var(--sel)}
 .lane{position:relative;margin:0 10px}
-.key{position:absolute;top:7px;width:11px;height:11px;margin-left:-6px;background:#b58cff;transform:rotate(45deg);cursor:ew-resize;touch-action:none}
-.key.sel{background:#fff;outline:2px solid #b58cff}.key.off{opacity:.3}
+.key{position:absolute;top:7px;width:11px;height:11px;margin-left:-6px;background:var(--kc,#b58cff);transform:rotate(45deg);cursor:ew-resize;touch-action:none}
+.key.sel{background:#fff;outline:2px solid var(--kc,#b58cff)}.key.off{opacity:.3}.key.dim{background:#bbb;opacity:.45}.key.hi{transform:rotate(45deg) scale(1.5);z-index:3}
+#ksel{margin-left:auto;display:flex;align-items:center;gap:4px}#ksel output{min-width:64px;text-align:center;font-weight:700;font-size:18px;border:2px solid var(--ink);border-radius:3px;padding:1px 10px}#ksel button{border:0;background:transparent;font-size:24px;line-height:1;padding:0 6px}
+.row.all{background:var(--bg)}.row.all>span{font-weight:700}
+
 #head{position:absolute;top:0;bottom:0;width:11px;margin-left:-5px;z-index:1;cursor:ew-resize;touch-action:none;background:linear-gradient(90deg,transparent 4px,#ff5d7a 4px 6px,transparent 6px)}
 #head::before{content:'';position:absolute;top:0;left:0;width:11px;height:10px;background:#ff5d7a;border-radius:2px 2px 6px 6px}
 #scroll{overflow-x:scroll}#stage.playing .el.sel{outline:0}#track{position:relative;min-width:100%}
@@ -70,16 +84,25 @@ input[type=checkbox]{width:auto}
 <body>
 <header>
 <b>VidUI Editor</b>
-<button data-add="TextLabel">+ TextLabel</button>
-<button data-add="TextButton">+ TextButton</button>
-<button data-add="Frame">+ Frame</button>
-<button id="up">Upload image</button>
-<input id="file" type="file" accept="image/*" hidden>
+<div id="tabs" role="tablist" aria-label="Toolbox tabs">
+<button role="tab" id="t-obj" data-tab="obj" aria-selected="true" aria-controls="p-obj">ObjectUIs</button>
+<button role="tab" id="t-des" data-tab="des" aria-selected="false" aria-controls="p-des">UI Designs</button>
+</div>
 <button id="exp" class="go">Export Lua</button>
 </header>
+<nav id="ribbon">
+<div id="p-obj" role="tabpanel" aria-labelledby="t-obj">
+<button data-add="Frame"><span class="ic">⬜</span>Frame</button>
+<button id="up"><span class="ic">🖼️</span>ImageLabel</button>
+<button data-add="TextLabel"><span class="ic">🔤</span>TextLabel</button>
+<button data-add="TextButton"><span class="ic">🔘</span>TextButton</button>
+</div>
+<div id="p-des" role="tabpanel" aria-labelledby="t-des" hidden><button id="corner" title="Add a UICorner to the selected layer"><span class="ic">◜</span>UICorner</button></div>
+</nav>
+<input id="file" type="file" accept="image/*" hidden>
 <main>
 <div>
-<div id="wrap"><div id="stage"></div></div>
+<div id="wrap"><div id="stage"></div></div><button id="snap" class="go" aria-pressed="true" title="Hold Alt while dragging to skip snapping">🧲 Snap</button> <span id="mode">Drag mode: free (R rotate, X left/right, Y up/down)</span>
 <div id="exbox" hidden><p><select id="dest" aria-label="Export target"><option value="screen">ScreenGui</option><option value="surface">SurfaceGui (part named VidScreen)</option></select> Paste into a LocalScript in StarterPlayerScripts. <button id="copy">Copy code</button></p><textarea id="out" readonly aria-label="Lua code"></textarea></div>
 </div>
 <div>
@@ -87,19 +110,21 @@ input[type=checkbox]{width:auto}
 <section><h2 id="ptitle">Properties</h2><input id="filter" placeholder="Filter Properties" aria-label="Filter Properties"><div id="props"></div></section>
 </div>
 </main>
-<section id="tl"><div class="bar"><button id="play" class="go" title="Space">▶ Play</button><button id="loop" aria-pressed="false">🔁 Loop</button><button id="auto" class="go" aria-pressed="true">⏺ Auto Key</button><span id="clock"></span><label style="display:flex;gap:4px;border:0">Length<input id="len" type="number" min="1" step="0.5"></label><button id="addk">◆ Add keyframe</button><button id="km">Keyframe menu</button><button id="paste">Paste</button></div><label class="sl">Stretch<input id="zr" type="range" min="1" max="20" step="0.5" value="1"></label><div id="scroll"><div id="track"><div id="ruler" class="row"><span>Seconds</span><div class="lane"></div></div><div id="rows"></div><div id="head"></div></div></div></section>
+<section id="tl"><div class="bar"><button id="play" class="go" title="Space">▶ Play</button><button id="loop" aria-pressed="false">🔁 Loop</button><button id="auto" class="go" aria-pressed="true">⏺ Auto Key</button><span id="clock"></span><label style="display:flex;gap:4px;border:0">Length<input id="len" type="number" min="1" step="0.5"></label><button id="addk">◆ Add keyframe</button><button id="km">Keyframe menu</button><button id="paste">Paste</button><span id="ksel" title="Keyframe selector: ALL, then keyframe 0, 1, 2..."><button id="kprev" aria-label="Previous keyframe">‹</button><output id="kval">ALL</output><button id="knext" aria-label="Next keyframe">›</button></span></div><label class="sl">Stretch<input id="zr" type="range" min="1" max="20" step="0.5" value="1"></label><div id="scroll"><div id="track"><div id="ruler" class="row"><span>Seconds</span><div class="lane"></div></div><div id="rows"></div><div id="head"></div></div></div></section>
 <div id="menu" hidden></div>
 <script>
 const FONTS={SourceSans:"400 1em 'Source Sans 3'",SourceSansBold:"700 1em 'Source Sans 3'",GothamBold:"700 1em Montserrat",FredokaOne:"600 1em Fredoka"};
 const INTERP=['Constant','Linear','Bezier','Back','Bounce','Elastic'],STYLES=['Sine','Quad','Cubic','Quart','Quint','Exponential','Circular'],DIRS=['Auto','In','Out','InOut','OutIn'];
+const KC={Constant:'#9e9e9e',Linear:'#4fc3f7',Bezier:'#ffb74d',Back:'#f06292',Bounce:'#81c784',Elastic:'#ba68c8',Sine:'#b58cff',Quad:'#7986cb',Cubic:'#4db6ac',Quart:'#dce775',Quint:'#ff8a65',Exponential:'#e57373',Circular:'#a1887f'};
+let kix=null;
 const A={PosX:'x',PosY:'y',SizeX:'w',SizeY:'h',Rotation:'r',Fade:'f'};
-let els=[],sel=null,key=null,clip=null,T=0,raf=0,LEN=3,target=null;
+let els=[],sel=null,csel=null,key=null,clip=null,T=0,raf=0,LEN=3,target=null;
 const $=i=>document.getElementById(i);
 const isText=e=>e.cls.startsWith('Text');
 const newKey=(t,v)=>({t,v:{xs:0,ys:0,ws:0,hs:0,...v},i:'Sine',d:'Auto',b:[.42,0,.58,1],off:false});
 function make(cls){
 const n=els.filter(e=>e.cls==cls).length,big=isText({cls});
-const e={cls,Name:cls+(n?n+1:''),Visible:true,AnchorX:0,AnchorY:0,BackgroundColor3:'#ffffff',BackgroundTransparency:0,CornerRadius:0,keys:[newKey(0,{x:380,y:220,w:big?200:100,h:big?50:100,r:0,f:0})]};
+const e={cls,Name:cls+(n?n+1:''),Visible:true,AnchorX:0,AnchorY:0,BackgroundColor3:'#ffffff',BackgroundTransparency:0,CornerRadius:0,CornerScale:0,keys:[newKey(0,{x:380,y:220,w:big?200:100,h:big?50:100,r:0,f:0})]};
 if(big)Object.assign(e,{Text:cls=='TextLabel'?'Label':'Button',TextColor3:'#000000',TextSize:14,TextTransparency:0,Font:'SourceSans'});
 if(cls=='ImageLabel')Object.assign(e,{ImageId:'',ImageTransparency:0,src:''});
 return e}
@@ -107,9 +132,14 @@ function upgrade(o){if(o.keys)return o;const e={...make(o.cls),...o};e.keys=[new
 try{const d=JSON.parse(localStorage.getItem('vidui-kf'));if(d){els=d.els;LEN=d.LEN}else els=(JSON.parse(localStorage.getItem('vidui-rbx'))||[]).map(upgrade)}catch(e){els=[]}
 if(!els.length){const e=upgrade({cls:'TextLabel',PosX:330,PosY:400,SizeX:300,SizeY:70,Rotation:0});Object.assign(e,{Text:'Episode 1',TextSize:40,CornerRadius:12});e.keys.push(newKey(1,{...e.keys[0].v,y:230}));els=[e]}
 els.forEach(e=>e.keys.forEach(k=>k.v={xs:0,ys:0,ws:0,hs:0,...k.v}));
-const save=()=>{try{localStorage.setItem('vidui-kf',JSON.stringify({els,LEN}))}catch(e){$('clock').textContent='Too large to autosave'}};
+els.forEach(e=>{if(e.hasCorner===undefined)e.hasCorner=e.CornerRadius>0;if(e.CornerScale===undefined)e.CornerScale=0});
+let hist=[],at=-1,mode=null,rebase=null,guides=[],snapOn=true;
+function record(){const s=JSON.stringify({els,LEN});if(s===hist[at])return;hist.length=at+1;hist.push(s);if(hist.length>60)hist.shift();at=hist.length-1}
+function jump(n){if(n<0||n>=hist.length)return;stop();at=n;const d=JSON.parse(hist[n]),i=els.indexOf(sel);els=d.els;LEN=d.LEN;sel=els[i]||null;key=null;T=Math.min(T,LEN);$('menu').hidden=true;all()}
+const save=()=>{record();try{localStorage.setItem('vidui-kf',JSON.stringify({els,LEN}))}catch(e){$('clock').textContent='Too large to autosave'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const rad=(e,v)=>e.hasCorner?Math.min(v.w,v.h)*e.CornerScale+e.CornerRadius:0;
 function bounce(p){const n=7.5625;if(p<1/2.75)return n*p*p;if(p<2/2.75){p-=1.5/2.75;return n*p*p+.75}if(p<2.5/2.75){p-=2.25/2.75;return n*p*p+.9375}p-=2.625/2.75;return n*p*p+.984375}
 function inn(s,p){if(p<=0)return 0;if(p>=1)return 1;switch(s){case'Sine':return 1-Math.cos(p*Math.PI/2);case'Quad':return p*p;case'Cubic':return p**3;case'Quart':return p**4;case'Quint':return p**5;case'Exponential':return 2**(10*p-10);case'Circular':return 1-Math.sqrt(1-p*p);case'Back':return p*p*(2.70158*p-1.70158);case'Bounce':return 1-bounce(1-p);case'Elastic':return -(2**(10*p-10))*Math.sin((10*p-10.75)*2*Math.PI/3)}return p}
 function ease(k,p){
@@ -131,32 +161,57 @@ const st=$('stage');st.innerHTML='';
 els.forEach(e=>{if(!e.Visible)return;
 const q=pose(e,T),v={...q,x:q.x+q.xs*960,y:q.y+q.ys*540,w:q.w+q.ws*960,h:q.h+q.hs*540},a=1-v.f,d=document.createElement('div');
 d.className='el'+(e===sel?' sel':'');
-d.style.cssText=`left:${v.x-e.AnchorX*v.w}px;top:${v.y-e.AnchorY*v.h}px;width:${v.w}px;height:${v.h}px;border-radius:${e.CornerRadius}px;background:rgba(${rgb(e.BackgroundColor3)},${(1-e.BackgroundTransparency)*a});transform:rotate(${v.r}deg)`;
+d.style.cssText=`left:${v.x-e.AnchorX*v.w}px;top:${v.y-e.AnchorY*v.h}px;width:${v.w}px;height:${v.h}px;border-radius:${rad(e,v)}px;background:rgba(${rgb(e.BackgroundColor3)},${(1-e.BackgroundTransparency)*a});transform:rotate(${v.r}deg)`;
 if(isText(e))d.innerHTML=`<span style="font:${FONTS[e.Font]};font-size:${e.TextSize}px;color:${e.TextColor3};opacity:${(1-e.TextTransparency)*a}">${esc(e.Text)}</span>`;
-if(e.src)d.innerHTML=`<img src="${e.src}" alt="" style="opacity:${(1-e.ImageTransparency)*a};border-radius:${e.CornerRadius}px">`;
-d.onpointerdown=ev=>{ev.preventDefault();stop();sel=e;const k=$('wrap').clientWidth/960,sx=ev.clientX,sy=ev.clientY,o={...pose(e,T)};let kf=null;
-onpointermove=m=>{change(e,'x',Math.round(o.x+(m.clientX-sx)/k));change(e,'y',Math.round(o.y+(m.clientY-sy)/k));render()};
-onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;all()};
-all()};
+if(e.src)d.innerHTML=`<img src="${e.src}" alt="" style="opacity:${(1-e.ImageTransparency)*a};border-radius:${rad(e,v)}px">`;
+d.onpointerdown=ev=>{ev.preventDefault();document.activeElement.blur();stop();sel=e;csel=null;all();const k=$('wrap').clientWidth/960;let o,sx,sy,cx,cy,lx=ev.clientX,ly=ev.clientY;
+rebase=()=>{o={...pose(e,T)};sx=lx;sy=ly;const b=$('stage').querySelector('.sel').getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2};rebase();
+onpointermove=m=>{lx=m.clientX;ly=m.clientY;const S=n=>+n.toFixed(4);
+if(mode=='R'){let a=(Math.atan2(ly-cy,lx-cx)-Math.atan2(sy-cy,sx-cx))*180/Math.PI;a=((a+540)%360)-180;change(e,'r',Math.round(o.r+a))}
+else{let px=o.xs*960+o.x+(lx-sx)/k,py=o.ys*540+o.y+(ly-sy)/k;guides=[];
+if(snapOn&&!m.altKey){const sn=snapTo(e,o,px,py,mode);px=sn.px;py=sn.py;guides=sn.g}
+if(mode!='Y'){change(e,'xs',S(px/960));change(e,'x',0)}if(mode!='X'){change(e,'ys',S(py/540));change(e,'y',0)}}render()};
+onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=rebase=null;guides=[];all()}};
 st.append(d)});
+guides.forEach(g=>{const d=document.createElement('div');d.className='guide';d.style.cssText=g.x!=null?`left:${g.x-1}px;top:0;width:2px;height:540px`:`top:${g.y-1}px;left:0;height:2px;width:960px`;st.append(d)});
 $('clock').textContent=`${T.toFixed(3)}s (${Math.round(T*1000)} ms)`;
 $('head').style.left=`calc(130px + (100% - 140px) * ${T/LEN})`}
+function snapTo(e,o,px,py,mode){
+const R=6,w=o.w+o.ws*960,h=o.h+o.hs*540,xs=[0,480,960],ys=[0,270,540];
+els.forEach(f=>{if(f===e||!f.Visible)return;const q=pose(f,T),fw=q.w+q.ws*960,fh=q.h+q.hs*540,fl=q.x+q.xs*960-f.AnchorX*fw,ft=q.y+q.ys*540-f.AnchorY*fh;xs.push(fl,fl+fw/2,fl+fw);ys.push(ft,ft+fh/2,ft+fh)});
+const best=(pos,size,anc,list)=>{let b=null;[0,.5,1].forEach(r=>{const edge=pos-anc*size+r*size;list.forEach(t=>{const d=t-edge;if(Math.abs(d)<=R&&(!b||Math.abs(d)<Math.abs(b.d)))b={d,t}})});return b};
+const bx=mode=='Y'?null:best(px,w,e.AnchorX,xs),by=mode=='X'?null:best(py,h,e.AnchorY,ys),g=[];
+if(bx){px+=bx.d;g.push({x:bx.t})}if(by){py+=by.d;g.push({y:by.t})}
+return{px,py,g}}
 function tree(){
-$('tree').innerHTML='<div>▾ ScreenGui</div><div style="padding-left:20px">▾ Video</div>'+els.map((e,i)=>`<div data-i="${i}" tabindex="0" class="${e===sel?'sel':''}" style="padding-left:36px">${{TextLabel:'🔤',TextButton:'🔘',Frame:'⬜',ImageLabel:'🖼️'}[e.cls]} ${esc(e.Name)}</div>`).join('')}
+$('tree').innerHTML='<div>▾ ScreenGui</div><div style="padding-left:20px">▾ Video</div>'+els.map((e,i)=>`<div data-i="${i}" tabindex="0" class="${e===sel&&csel!==e?'sel':''}" style="padding-left:36px">${{TextLabel:'🔤',TextButton:'🔘',Frame:'⬜',ImageLabel:'🖼️'}[e.cls]} ${esc(e.Name)}</div>`+(e.hasCorner?`<div data-c="${i}" tabindex="0" class="${csel===e?'sel':''}" style="padding-left:56px">◜ UICorner</div>`:'')).join('')}
 function timeline(){
 const r=$('rows');r.innerHTML='';ruler();
+const mx=Math.max(...els.map(e=>e.keys.length))-1;if(kix!=null&&kix>mx)kix=null;$('kval').textContent=kix==null?'ALL':kix;
+const idx=new Map();els.forEach(e=>e.keys.forEach((k,i)=>idx.set(k,i)));
+const allT=[];els.flatMap(e=>e.keys).sort((a,b)=>a.t-b.t).forEach(k=>{const g=allT[allT.length-1];if(g&&Math.abs(g.t-k.t)<.005)g.ks.push(k);else allT.push({t:k.t,ks:[k]})});
+const ar=document.createElement('div'),al=document.createElement('div');ar.className='row all';ar.innerHTML='<span>ALL</span>';al.className='lane';ar.append(al);
+if(allT.length){const sp=document.createElement('div');sp.className='span';sp.style.cssText=`left:${allT[0].t/LEN*100}%;width:${(allT[allT.length-1].t-allT[0].t)/LEN*100}%`;al.append(sp)}
+allT.forEach(g=>{const d=document.createElement('div'),ty=[...new Set(g.ks.map(k=>k.i))];const hit=kix!=null&&g.ks.some(k=>idx.get(k)==kix);d.className='key'+(g.ks.every(k=>k.off)?' off':'')+(kix!=null&&!hit?' dim':'')+(hit?' hi':'');d.style.left=g.t/LEN*100+'%';d.style.setProperty('--kc',ty.length==1?KC[ty[0]]:'#e0e0e0');d.title=`${g.t}s: ${g.ks.length} key${g.ks.length>1?'s':''} (${ty.join(', ')})`;
+d.onpointerdown=ev=>{ev.preventDefault();stop();key=null;T=g.t;const st=g.ks.map(k=>k.t),w=al.clientWidth,sx=ev.clientX;
+onpointermove=m=>{if(Math.abs(m.clientX-sx)<3)return;const dt=Math.max(-Math.min(...st),Math.min(LEN-Math.max(...st),(m.clientX-sx)/w*LEN));g.ks.forEach((k,i)=>k.t=+(st[i]+dt).toFixed(3));T=+(g.t+dt).toFixed(3);d.style.left=T/LEN*100+'%';render()};
+onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;els.forEach(e=>e.keys.sort((a,b)=>a.t-b.t));all()}};
+al.append(d)});
+r.append(ar);
 els.forEach(e=>{const row=document.createElement('div');row.className='row'+(e===sel?' sel':'');row.innerHTML=`<span>${esc(e.Name)}</span><div class="lane"></div>`;
-row.firstChild.onclick=()=>{sel=e;key=null;all()};
+row.firstChild.onclick=()=>{sel=e;csel=null;key=null;all()};
 const first=e.keys[0].t,bar=document.createElement('div');bar.className='span';bar.style.cssText=`left:${first/LEN*100}%;width:${(e.keys[e.keys.length-1].t-first)/LEN*100}%`;row.lastChild.append(bar);
-e.keys.forEach(k=>{const d=document.createElement('div');d.className='key'+(k===key?' sel':'')+(k.off?' off':'');d.style.left=k.t/LEN*100+'%';d.title=k.t+'s';
+e.keys.forEach((k,ki)=>{const d=document.createElement('div');d.className='key'+(k===key?' sel':'')+(k.off?' off':'')+(kix!=null&&ki!=kix?' dim':'')+(kix!=null&&ki==kix?' hi':'');d.style.left=k.t/LEN*100+'%';d.style.setProperty('--kc',KC[k.i]||'#b58cff');d.title=`${k.t}s: ${k.i}${k.d!='Auto'?' '+k.d:''}`;
 d.onpointerdown=ev=>{ev.preventDefault();stop();sel=e;key=k;T=k.t;const w=row.lastChild.clientWidth,sx=ev.clientX,t=k.t;
 onpointermove=m=>{if(Math.abs(m.clientX-sx)<3)return;k.t=T=+Math.max(0,Math.min(LEN,t+(m.clientX-sx)/w*LEN)).toFixed(3);d.style.left=k.t/LEN*100+'%';render()};
 onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;e.keys.sort((a,b)=>a.t-b.t);all()}};
 d.oncontextmenu=ev=>{ev.preventDefault();sel=e;key=k;menu()};
 row.lastChild.append(d)});
 r.append(row)})}
+$('knext').onclick=()=>{const m=Math.max(...els.map(e=>e.keys.length))-1;kix=kix==null?0:kix>=m?null:kix+1;timeline()};
+$('kprev').onclick=()=>{const m=Math.max(...els.map(e=>e.keys.length))-1;kix=kix==null?m:kix==0?null:kix-1;timeline()};
 const shut=new Set(['Position','Size','AnchorPoint']);
-const TIP={ClassName:'The type of this object.',Parent:'The object that contains this one.',Name:'The name shown in Explorer.',Visible:'Whether the object is drawn.',ZIndex:'Draw order. Use Move up and Move down.',AnchorPoint:'The point of the object that Position places. 0, 0 is top left; 0.5, 0.5 is the center.',Position:'{X Scale, X Offset},{Y Scale, Y Offset}',Size:'{Width Scale, Width Offset},{Height Scale, Height Offset}',Rotation:'Degrees, clockwise.',BackgroundColor3:'Background color.',BackgroundTransparency:'0 is solid, 1 is invisible.',CornerRadius:'Rounded corners (adds a UICorner).',Fade:'Editor only: fades the whole object. 1 is invisible.',ImageId:'Your uploaded Roblox image ID.'};
+const TIP={ClassName:'The type of this object.',Parent:'The object that contains this one.',Name:'The name shown in Explorer.',Visible:'Whether the object is drawn.',ZIndex:'Draw order. Use Move up and Move down.',AnchorPoint:'The point of the object that Position places. 0, 0 is top left; 0.5, 0.5 is the center.',Position:'{X Scale, X Offset},{Y Scale, Y Offset}',Size:'{Width Scale, Width Offset},{Height Scale, Height Offset}',Rotation:'Degrees, clockwise.',BackgroundColor3:'Background color.',BackgroundTransparency:'0 is solid, 1 is invisible.',CornerRadius:'UDim: {Scale, Offset}. Scale is a fraction of the smaller side; 0.5 makes a pill.',Fade:'Editor only: fades the whole object. 1 is invisible.',ImageId:'Your uploaded Roblox image ID.'};
 const n3=x=>+(+x).toFixed(3);
 function props_(){
 const P=$('props');$('ptitle').textContent=sel?`Properties - ${sel.cls} "${sel.Name}"`:'Properties';
@@ -170,11 +225,12 @@ const col=k=>row(k,`<span class="col">${inp(k,sel[k],'color')}${inp(k+':rgb',`[$
 const fold=(n,text,parts)=>n.toLowerCase().includes(F)?`<details data-g="${n}" ${shut.has(n)?'':'open'}><summary class="pr" title="${esc(TIP[n])}"><span>${n}</span>${inp(n,text)}</summary>${parts.map(([l,k,val])=>`<label class="pr sub"><span>${l}</span>${inp(k,n3(val),'number','step="any"')}</label>`).join('')}</details>`:'';
 const udim=(n,a,b,c,d)=>fold(n,`{${n3(v[a])}, ${n3(v[b])}},{${n3(v[c])}, ${n3(v[d])}}`,[['X Scale','v.'+a,v[a]],['X Offset','v.'+b,v[b]],['Y Scale','v.'+c,v[c]],['Y Offset','v.'+d,v[d]]]);
 const grp=(n,h)=>h?`<details data-g="${n}" ${shut.has(n)?'':'open'}><summary class="gh">${n}</summary>${h}</details>`:'';
+if(csel===sel){P.innerHTML=grp('Data',ro('ClassName','UICorner')+ro('Name','UICorner')+ro('Parent',sel.Name)+fold('CornerRadius',`${n3(sel.CornerScale)}, ${n3(sel.CornerRadius)}`,[['Scale','CornerScale',sel.CornerScale],['Offset','CornerRadius',sel.CornerRadius]]))+'<div class="acts"><button data-act="delc">Delete UICorner</button></div>';P.querySelectorAll('details').forEach(d=>d.ontoggle=()=>shut[d.open?'delete':'add'](d.dataset.g));return}
 let h=grp('Data',ro('ClassName',sel.cls)+plain('Name')+ro('Parent','Video')+udim('Position','xs','x','ys','y')+udim('Size','ws','w','hs','h')+fold('AnchorPoint',`${sel.AnchorX}, ${sel.AnchorY}`,[['X','AnchorX',sel.AnchorX],['Y','AnchorY',sel.AnchorY]])+row('Rotation',inp('v.r',n3(v.r),'number','step="any"'))+plain('Visible')+ro('ZIndex',els.indexOf(sel)+1));
 h+=grp('Appearance',col('BackgroundColor3')+plain('BackgroundTransparency'));
 if(isText(sel))h+=grp('Text',plain('Text')+col('TextColor3')+plain('TextSize')+plain('TextTransparency')+row('Font',`<select data-k="Font">${Object.keys(FONTS).map(f=>`<option ${f==sel.Font?'selected':''}>${f}</option>`).join('')}</select>`));
 if(sel.cls=='ImageLabel')h+=grp('Image',plain('ImageId')+plain('ImageTransparency'));
-h+=grp('UICorner',plain('CornerRadius'))+grp('Animation',row('Fade',inp('v.f',n3(v.f),'number','step="0.1"')));
+h+=grp('Animation',row('Fade',inp('v.f',n3(v.f),'number','step="0.1"')));
 P.innerHTML=h+'<div class="acts"><button data-act="up">Move up</button><button data-act="down">Move down</button><button data-act="dup">Duplicate</button><button data-act="del">Delete layer</button>'+(sel.cls=='ImageLabel'?'<button data-act="img">Change image</button>':'')+'</div>';
 P.querySelectorAll('details').forEach(d=>d.ontoggle=()=>shut[d.open?'delete':'add'](d.dataset.g))}
 function menu(){
@@ -220,7 +276,7 @@ const L=[`local obj = Instance.new("${e.cls}")`,`obj.Name = ${S(e.Name)}`,`obj.V
 let extra='';
 if(isText(e)){L.push(`obj.Text = ${S(e.Text)}`,`obj.TextColor3 = ${C(e.TextColor3)}`,`obj.TextSize = ${e.TextSize}`,`obj.Font = Enum.Font.${e.Font}`);extra=`, TextTransparency = ${e.TextTransparency}`}
 if(e.cls=='ImageLabel'){const id=(e.ImageId.match(/\d+/)||[''])[0];L.push(`obj.Image = ${S(id?'rbxassetid://'+id:'')}${id?'':' -- add your ImageId'}`);extra=`, ImageTransparency = ${e.ImageTransparency}`}
-if(e.CornerRadius)L.push(`local corner = Instance.new("UICorner")`,`corner.CornerRadius = UDim.new(0, ${e.CornerRadius})`,`corner.Parent = obj`);
+if(e.hasCorner)L.push(`local corner = Instance.new("UICorner")`,`corner.CornerRadius = UDim.new(${e.CornerScale}, ${e.CornerRadius})`,`corner.Parent = obj`);
 const ks=e.keys.filter(k=>!k.off);
 const keys=(ks.length?ks:[e.keys[0]]).map(k=>`\t\t{t = ${k.t}, v = {${Object.entries(k.v).map(([n,x])=>`${n} = ${x}`)}}, i = "${k.i}", d = "${k.d}", b = {${k.b}}},`).join('\n\t');
 L.push('obj.Parent = video',`table.insert(layers, {obj = obj, base = {BackgroundTransparency = ${e.BackgroundTransparency}${extra}}, keys = {\n\t${keys}\n\t}})`);
@@ -335,7 +391,8 @@ const typing=t=>t.matches('input:not([type=range]):not([type=checkbox]),textarea
 document.addEventListener('keydown',ev=>{if(ev.code!='Space'||typing(ev.target))return;ev.preventDefault();if(!ev.repeat)$('play').click()});
 document.addEventListener('keyup',ev=>{if(ev.code=='Space'&&!typing(ev.target))ev.preventDefault()});
 let held=null;
-document.addEventListener('keydown',ev=>{const c=ev.key.toLowerCase();if(!(ev.ctrlKey||ev.metaKey)||!['c','x','v','d'].includes(c)||typing(ev.target))return;ev.preventDefault();if(ev.repeat)return;
+document.addEventListener('keydown',ev=>{const c=ev.key.toUpperCase();if(ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat||!['R','X','Y'].includes(c)||typing(ev.target))return;ev.preventDefault();mode=mode==c?null:c;if(rebase)rebase();$('mode').textContent='Drag mode: '+({R:'rotate (press R to stop)',X:'left/right only (press X to stop)',Y:'up/down only (press Y to stop)'}[mode]||'free (R rotate, X left/right, Y up/down)')});
+document.addEventListener('keydown',ev=>{const c=ev.key.toLowerCase();if(!(ev.ctrlKey||ev.metaKey)||!['c','x','v','d','z','y'].includes(c)||typing(ev.target))return;ev.preventDefault();if(c=='z'){jump(at-1);return}if(c=='y'){jump(at+1);return}if(ev.repeat)return;
 if(c=='v'){if(held)add(structuredClone(held));return}
 if(!sel)return;
 if(c=='d'){add(structuredClone(sel));return}
@@ -366,22 +423,27 @@ if(d.c=='ok'||!key){$('menu').hidden=true}else menu();all()};
 $('menu').onchange=ev=>{const i=ev.target.dataset.b;if(i!=null){key.b[i]=i%2?+ev.target.value:Math.max(0,Math.min(1,+ev.target.value));menu();all()}};
 function add(e){stop();els.push(e);sel=e;key=null;all()}
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(make(b.dataset.add)));
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-selected')=='true'){$('ribbon').hidden=!$('ribbon').hidden;return}document.querySelectorAll('#tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x==b));$('ribbon').hidden=false;$('p-obj').hidden=b.dataset.tab!='obj';$('p-des').hidden=b.dataset.tab!='des'});
+$('corner').onclick=()=>{if(!sel){$('clock').textContent='Select a layer first';return}stop();if(!sel.hasCorner){sel.hasCorner=true;if(!sel.CornerRadius&&!sel.CornerScale)sel.CornerRadius=8}csel=sel;key=null;all()};
+$('snap').onclick=()=>{snapOn=!snapOn;$('snap').classList.toggle('go',snapOn);$('snap').setAttribute('aria-pressed',snapOn)};
 $('up').onclick=()=>{target=null;$('file').click()};
 $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(target){target.src=r.result;all()}else add(Object.assign(make('ImageLabel'),{src:r.result,BackgroundTransparency:1}));$('file').value=''};r.readAsDataURL(f)};
-$('tree').onclick=$('tree').onkeydown=ev=>{if(ev.key&&ev.key!='Enter')return;const i=ev.target.dataset.i;if(i!=null){sel=els[i];key=null;all()}};
+$('tree').onclick=$('tree').onkeydown=ev=>{if(ev.key&&ev.key!='Enter')return;const i=ev.target.dataset.i,c=ev.target.dataset.c;if(c!=null){sel=csel=els[c];key=null;all()}else if(i!=null){sel=els[i];csel=null;key=null;all()}};
 $('filter').oninput=()=>props_();
 $('props').onchange=ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;stop();
 const nums=(t.value.match(/-?\d*\.?\d+/g)||[]).map(Number),num=nums[0]||0;
 const pos=(p,x)=>{if(p=='f')x=Math.max(0,Math.min(1,x));change(sel,p,x)};
-if(k=='Position'||k=='Size'){const u=n=>Math.abs(n)<=1?[n,0]:[0,n],n=nums.length,all4=n==4?nums:n==1||n==2?[...u(nums[0]),...u(nums[n-1])]:null;if(all4)(k=='Size'?['ws','w','hs','h']:['xs','x','ys','y']).forEach((p,i)=>pos(p,all4[i]))}
+if(k=='Position'||k=='Size'){const u=n=>[n,0],n=nums.length,all4=n==4?nums:n==1||n==2?[...u(nums[0]),...u(nums[n-1])]:null;if(all4)(k=='Size'?['ws','w','hs','h']:['xs','x','ys','y']).forEach((p,i)=>pos(p,all4[i]))}
 else if(k=='AnchorPoint'){if(nums.length==1||nums.length==2)[sel.AnchorX,sel.AnchorY]=[nums[0],nums[nums.length-1]]}
+else if(k=='CornerRadius'&&t.type=='text'){if(nums.length==1||nums.length==2){const[a,b]=nums.length==1?[0,nums[0]]:nums;sel.CornerScale=Math.max(0,Math.min(.5,a));sel.CornerRadius=Math.max(0,b)}}
 else if(k.startsWith('v.'))pos(k.slice(2),num);
 else if(k.endsWith(':rgb')){if(nums.length==1||nums.length==3)sel[k.slice(0,-4)]='#'+(nums.length==1?[num,num,num]:nums).map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join('')}
-else if(t.type=='number'){let x=num;if(k.endsWith('Transparency'))x=Math.max(0,Math.min(1,x));if(k=='TextSize')x=Math.max(1,x);sel[k]=x}
+else if(t.type=='number'){let x=num;if(k.endsWith('Transparency'))x=Math.max(0,Math.min(1,x));if(k=='TextSize')x=Math.max(1,x);if(k=='CornerScale')x=Math.max(0,Math.min(.5,x));if(k=='CornerRadius')x=Math.max(0,x);sel[k]=x}
 else sel[k]=t.type=='checkbox'?t.checked:t.value;
 all()};
 $('props').onclick=ev=>{if(ev.target.tagName=='INPUT'&&ev.target.closest('summary'))ev.preventDefault();const a=ev.target.dataset.act;if(!a)return;const i=els.indexOf(sel);
 if(a=='img'){target=sel;$('file').click();return}
+if(a=='delc'){sel.hasCorner=false;sel.CornerRadius=0;sel.CornerScale=0;csel=null;all();return}
 if(a=='dup'){const c=structuredClone(sel);c.Name+=' copy';c.keys.forEach(k=>{k.v.x+=20;k.v.y+=20});add(c);return}
 if(a=='del'){els.splice(i,1);sel=key=null}
 else{const j=i+(a=='up'?-1:1);if(els[j])[els[i],els[j]]=[els[j],els[i]]}
