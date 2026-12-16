@@ -79,6 +79,15 @@ input[type=checkbox]{width:auto}
 #menu{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,96vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid #b58cff;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 #menu[hidden]{display:none}#menu button{display:block;width:100%;text-align:left;margin-bottom:2px}#menu button.on{background:#7b5ea7;color:#fff}
 #menu svg{width:100%;border:1px solid var(--line)}#menu input{width:25%}
+/* selection gizmo */
+.el.sel{outline:0}
+#giz,#giz *{position:absolute;pointer-events:none;box-sizing:border-box}
+#giz{inset:0;z-index:4;overflow:hidden}
+#giz .box{outline:2px solid #fc0;outline-offset:-1px}
+#giz .h{width:9px;height:9px;margin:-5px 0 0 -5px;background:#fff;border:1px solid #777;box-shadow:0 1px 3px #0006;pointer-events:auto;touch-action:none}
+#giz .a{width:11px;height:11px;margin:-6px 0 0 -6px;background:#fff;border:2px solid #777}
+#giz .ln{background:#fc0}
+#giz b{background:#fc0;color:#111;font:12px 'Source Sans 3',sans-serif;padding:2px 8px;border-radius:3px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -161,11 +170,11 @@ const st=$('stage');st.innerHTML='';
 els.forEach(e=>{if(!e.Visible)return;
 const q=pose(e,T),v={...q,x:q.x+q.xs*960,y:q.y+q.ys*540,w:q.w+q.ws*960,h:q.h+q.hs*540},a=1-v.f,d=document.createElement('div');
 d.className='el'+(e===sel?' sel':'');
-d.style.cssText=`left:${v.x-e.AnchorX*v.w}px;top:${v.y-e.AnchorY*v.h}px;width:${v.w}px;height:${v.h}px;border-radius:${rad(e,v)}px;background:rgba(${rgb(e.BackgroundColor3)},${(1-e.BackgroundTransparency)*a});transform:rotate(${v.r}deg)`;
+d.style.cssText=`left:${v.x-e.AnchorX*v.w}px;top:${v.y-e.AnchorY*v.h}px;width:${v.w}px;height:${v.h}px;border-radius:${rad(e,v)}px;background:rgba(${rgb(e.BackgroundColor3)},${(1-e.BackgroundTransparency)*a});transform:rotate(${v.r}deg);transform-origin:${e.AnchorX*100}% ${e.AnchorY*100}%`;
 if(isText(e))d.innerHTML=`<span style="font:${FONTS[e.Font]};font-size:${e.TextSize}px;color:${e.TextColor3};opacity:${(1-e.TextTransparency)*a}">${esc(e.Text)}</span>`;
 if(e.src)d.innerHTML=`<img src="${e.src}" alt="" style="opacity:${(1-e.ImageTransparency)*a};border-radius:${rad(e,v)}px">`;
 d.onpointerdown=ev=>{ev.preventDefault();document.activeElement.blur();stop();sel=e;csel=null;all();const k=$('wrap').clientWidth/960;let o,sx,sy,cx,cy,lx=ev.clientX,ly=ev.clientY;
-rebase=()=>{o={...pose(e,T)};sx=lx;sy=ly;const b=$('stage').querySelector('.sel').getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2};rebase();
+rebase=()=>{o={...pose(e,T)};sx=lx;sy=ly;const b=$('wrap').getBoundingClientRect(),kk=b.width/960,p=pose(e,T);cx=b.left+(p.x+p.xs*960)*kk;cy=b.top+(p.y+p.ys*540)*kk};rebase();
 onpointermove=m=>{lx=m.clientX;ly=m.clientY;const S=n=>+n.toFixed(4);
 if(mode=='R'){let a=(Math.atan2(ly-cy,lx-cx)-Math.atan2(sy-cy,sx-cx))*180/Math.PI;a=((a+540)%360)-180;change(e,'r',Math.round(o.r+a))}
 else{let px=o.xs*960+o.x+(lx-sx)/k,py=o.ys*540+o.y+(ly-sy)/k;guides=[];
@@ -453,6 +462,47 @@ $('exp').onclick=()=>{const x=$('exbox');x.hidden=!x.hidden;if(!x.hidden){$('out
 $('copy').onclick=()=>{const o=$('out'),b=$('copy');o.select();const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy code',1500)};const old=()=>{if(document.execCommand('copy'))done()};navigator.clipboard?navigator.clipboard.writeText(o.value).then(done,old):old()};
 new ResizeObserver(()=>$('stage').style.transform=`scale(${$('wrap').clientWidth/960})`).observe($('wrap'));
 all();
+</script>
+<script>
+/* selection gizmo: yellow box, 8 resize handles, AnchorPoint marker, distance lines */
+(()=>{
+const giz=document.createElement('div');giz.id='giz';$('wrap').append(giz);
+const bounds=()=>{const q=pose(sel,T),w=q.w+q.ws*960,h=q.h+q.hs*540;
+return{w,h,r:q.r,l:q.x+q.xs*960-sel.AnchorX*w,t:q.y+q.ys*540-sel.AnchorY*h}};
+function draw(){
+giz.innerHTML='';
+if(!sel||csel||!sel.Visible||$('stage').classList.contains('playing'))return;
+const k=$('wrap').clientWidth/960,b=bounds();
+const L=b.l*k,Tp=b.t*k,W=b.w*k,H=b.h*k,cx=L+W/2,cy=Tp+H/2;
+const add=(cls,css,text,parent=giz,tag='div')=>{const d=document.createElement(tag);d.className=cls;d.style.cssText=css;if(text!=null)d.textContent=text;parent.append(d);return d};
+if(L>0){add('ln',`left:0;top:${cy-1}px;width:${L}px;height:2px`);
+add('',`left:${L/2}px;top:${cy}px;transform:translate(-50%,-50%)`,Math.round(b.l),giz,'b')}
+if(Tp>0){add('ln',`left:${cx-1}px;top:0;width:2px;height:${Tp}px`);
+add('',`left:${cx}px;top:${Tp/2}px;transform:translate(-50%,-50%)`,Math.round(b.t),giz,'b')}
+add('',`left:${L+W}px;top:${Tp+H+6}px;transform:translateX(-100%)`,`${Math.round(b.w)} x ${Math.round(b.h)}`,giz,'b');
+const box=add('box',`left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;transform:rotate(${b.r}deg);transform-origin:${sel.AnchorX*100}% ${sel.AnchorY*100}%`);
+add('a',`left:${sel.AnchorX*100}%;top:${sel.AnchorY*100}%`,null,box);
+[0,.5,1].forEach(hx=>[0,.5,1].forEach(hy=>{
+if(hx==.5&&hy==.5)return;
+add('h',`left:${hx*100}%;top:${hy*100}%`,null,box).onpointerdown=ev=>resize(ev,hx,hy)}))}
+function resize(ev,hx,hy){
+ev.preventDefault();ev.stopPropagation();stop();
+const e=sel,o=bounds(),k=$('wrap').clientWidth/960,sx=ev.clientX,sy=ev.clientY;
+const c=Math.cos(o.r*Math.PI/180),s=Math.sin(o.r*Math.PI/180);
+onpointermove=m=>{
+const dx=(m.clientX-sx)/k,dy=(m.clientY-sy)/k,lx=dx*c+dy*s,ly=dy*c-dx*s;
+const w=Math.max(1,o.w+lx*(hx-.5)*2),h=Math.max(1,o.h+ly*(hy-.5)*2);
+const ox=(1-hx-e.AnchorX)*o.w,oy=(1-hy-e.AnchorY)*o.h,Fx=o.l+e.AnchorX*o.w+ox*c-oy*s,Fy=o.t+e.AnchorY*o.h+ox*s+oy*c;
+const gx=(1-hx-e.AnchorX)*w,gy=(1-hy-e.AnchorY)*h,x=Fx-(gx*c-gy*s),y=Fy-(gx*s+gy*c);
+[['ws',w/960],['w',0],['hs',h/540],['h',0],['xs',x/960],['x',0],['ys',y/540],['y',0]].forEach(([p,n])=>change(e,p,+n.toFixed(4)));
+render()};
+onpointerup=onpointercancel=()=>{onpointermove=onpointerup=onpointercancel=null;all()}}
+const oldRender=render,oldStop=stop;
+render=()=>{oldRender();draw()};
+stop=()=>{oldStop();draw()};
+new ResizeObserver(draw).observe($('wrap'));
+draw();
+})();
 </script>
 </body>
 </html>
